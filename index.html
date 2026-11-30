@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gram Miner</title>
+<style>
+:root{--bg:#0f1722;--card:#18243a;--text:#eaf2ff;--muted:#8fa3c0;--accent:#2aa3ff;--gold:#ffc83d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef4fb;--card:#fff;--text:#12202f;--muted:#5d7189;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#0f1722;--card:#18243a;--text:#eaf2ff;--muted:#8fa3c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+.wrap{max-width:460px;margin:0 auto;padding:16px}
+.bal{font-size:40px;font-weight:800;color:var(--gold)}
+.sub{color:var(--muted);font-size:13px}
+.coin{position:relative;width:200px;height:200px;margin:22px auto;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ffe27a,#ffb300 60%,#c98200);box-shadow:0 0 40px rgba(255,200,61,.35),inset 0 -8px 16px rgba(0,0,0,.25);font-size:72px;transition:transform .08s}
+.coin:active{transform:scale(.93)}
+.coin.auto{animation:spin 3s linear infinite}
+@keyframes spin{50%{transform:rotate(8deg) scale(1.03)}}
+.pop{position:absolute;left:50%;top:40%;font-weight:800;color:#fff;pointer-events:none;animation:up .8s forwards}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+.bar{height:10px;background:var(--card);border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),#5ee0ff);transition:width .2s}
+.card{background:var(--card);border-radius:14px;padding:12px;margin:10px 0;display:flex;align-items:center;gap:10px;text-align:left}
+.card b{display:block}
+.card button{margin-left:auto;border:0;border-radius:10px;padding:10px 12px;background:var(--accent);color:#fff;font-weight:700}
+.card button:disabled{opacity:.4}
+.stats{display:flex;gap:8px}.stats div{flex:1;background:var(--card);border-radius:12px;padding:8px}
+.stats b{display:block;font-size:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sub">Баланс</div>
+  <div class="bal"><span id="bal">0</span> 💎 GRAM</div>
+  <div class="stats">
+    <div><b id="tap">1</b><span class="sub">за тап</span></div>
+    <div><b id="auto">0</b><span class="sub">в сек</span></div>
+  </div>
+  <button class="coin" id="coin">⛏️</button>
+  <div class="sub">Энергия <span id="en">100</span>/<span id="enMax">100</span></div>
+  <div class="bar"><i id="bar"></i></div>
+
+  <div class="card"><div><b>⚡ Мощная кирка</b><span class="sub" id="d1"></span></div><button id="b1"></button></div>
+  <div class="card"><div><b>🖥️ Видеокарта</b><span class="sub" id="d2"></span></div><button id="b2"></button></div>
+  <div class="card"><div><b>🔋 Батарея</b><span class="sub" id="d3"></span></div><button id="b3"></button></div>
+  <div class="card"><div><b>⭐ Буст дохода за Stars</b><span class="sub">Бонус только для игры</span></div></div>
+  <div class="card"><div><b>+0.001 GRAM/сек</b></div><button onclick="stars(1)">10 ⭐</button></div>
+  <div class="card"><div><b>+0.005 GRAM/сек</b></div><button onclick="stars(2)">40 ⭐</button></div>
+  <div class="card"><div><b>+0.02 GRAM/сек</b></div><button onclick="stars(3)">150 ⭐</button></div>
+</div>
+<script>
+let S={bal:0,tap:0.001,auto:0,en:100,enMax:100,l1:0,l2:0,l3:0};
+try{const r=localStorage.getItem('gm3');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const $=id=>document.getElementById(id);
+const cost=[l=>Math.floor(1*Math.pow(1.8,S.l1)),()=>Math.floor(3*Math.pow(1.9,S.l2)),()=>Math.floor(2*Math.pow(1.6,S.l3))];
+function fmt(n){return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':n.toFixed(n>=10?2:4).replace(/\.?0+$/,'')||'0'}
+function ui(){
+  $('bal').textContent=fmt(S.bal);$('tap').textContent=fmt(S.tap);$('auto').textContent=fmt(S.auto+0.0001);
+  $('en').textContent=Math.floor(S.en);$('enMax').textContent=S.enMax;$('bar').style.width=S.en/S.enMax*100+'%';
+  $('coin').classList.toggle('auto',true);
+  [[1,'+0.001 за тап'],[2,'+0.0001 GRAM/сек'],[3,'+50 энергии']].forEach(([i,t])=>{
+    const c=cost[i-1]();$('d'+i).textContent=t+' · ур. '+S['l'+i];
+    $('b'+i).textContent=fmt(c)+' 💎';$('b'+i).disabled=S.bal<c;});
+}
+function save(){try{localStorage.setItem('gm3',JSON.stringify(S))}catch(e){}}
+$('coin').addEventListener('click',e=>{
+  if(S.en<1)return;
+  S.en--;S.bal+=S.tap;
+  const p=document.createElement('span');p.className='pop';p.textContent='+'+fmt(S.tap);
+  p.style.marginLeft=(Math.random()*80-40)+'px';$('coin').appendChild(p);setTimeout(()=>p.remove(),800);
+  if(navigator.vibrate)navigator.vibrate(8);
+  try{window.Telegram.WebApp.HapticFeedback.impactOccurred('light')}catch(_){}
+  ui();
+});
+function buy(i,fn){const c=cost[i-1]();if(S.bal<c)return;S.bal-=c;S['l'+i]++;fn();ui();save()}
+$('b1').onclick=()=>buy(1,()=>S.tap=+(S.tap+0.001).toFixed(5));
+$('b2').onclick=()=>buy(2,()=>S.auto=+(S.auto+0.0001).toFixed(5));
+$('b3').onclick=()=>buy(3,()=>{S.enMax+=50;S.en=S.enMax});
+const BACKEND='https://ВАШ-СЕРВЕР';
+const PACKS={1:0.001,2:0.005,3:0.02};
+async function stars(id){
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(!tg||!tg.initData){alert('Откройте игру внутри Telegram');return}
+  try{
+    const r=await fetch(BACKEND+'/invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pack:id,initData:tg.initData})});
+    const j=await r.json();
+    tg.openInvoice(j.link,st=>{if(st==='paid'){S.auto=+(S.auto+PACKS[id]).toFixed(5);save();ui()}});
+  }catch(e){alert('Ошибка оплаты')}
+}
+setInterval(()=>{S.bal+=(S.auto+0.0001)/10;if(S.en<S.enMax)S.en=Math.min(S.enMax,S.en+0.03);ui()},100);
+setInterval(save,3000);
+ui();
+(function(){const t=document.createElement('script');t.src='https://telegram.org/js/telegram-web-app.js';
+t.onload=()=>{try{window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}catch(_){}};
+t.onerror=()=>{};document.head.appendChild(t)})();
+</script>
+</body>
+</html>
